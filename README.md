@@ -109,17 +109,6 @@ subject,section,section_title,label,cells,answer,points,pdf
   「解説資料を見る」「科目別の資料を見る」から開けます。
 - 外部URL（https://…）も指定できます。
 
-## GitHub Pagesで公開する
-
-1. GitHubで新しいリポジトリを作ります（例: `moshi-scorer`）。
-2. このフォルダの中身（`index.html` と `data/` フォルダ）をアップロードしてコミットします。
-3. リポジトリの **Settings → Pages** で、Source を「Deploy from a branch」、
-   Branch を `main` / `(root)` にして Save。
-4. 数分後に `https://<ユーザー名>.github.io/moshi-scorer/` で公開されます。
-
-注意: `data/` の読み込みは http(s) 経由でのみ動きます。ファイルを直接開いた場合（file://）は
-内蔵サンプルが表示されます。
-
 ## ファイル構成
 
 - `index.html` … アプリ本体
