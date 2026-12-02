@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自己採点ツール</title>
+<style>
+:root{
+  --teal:#22b6c6; --teal-dark:#17a2b1; --ink:#263238; --gray:#90a4ae;
+  --line:#cfd8dc; --head:#e8ecef; --red:#d32f2f; --bar:#546e7a;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; overflow-x:hidden;}
+body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:#fff;}
+button{font-family:inherit; cursor:pointer;}
+.hidden{display:none !important;}
+
+/* ---------- 共通ボタン ---------- */
+.btn-outline{
+  display:inline-block; background:#fff; color:var(--teal-dark);
+  border:1.5px solid var(--teal); border-radius:6px;
+  padding:12px 26px; font-size:16px; text-decoration:none; text-align:center;
+  max-width:100%;
+}
+.btn-outline:active{background:#e0f7fa;}
+.btn-arrow{
+  position:relative; background:var(--teal); color:#fff; border:none;
+  padding:13px 34px 13px 20px; font-size:16px; border-radius:6px;
+  clip-path:polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
+  white-space:nowrap;
+}
+.btn-arrow.left{
+  padding:13px 20px 13px 34px;
+  clip-path:polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 50%);
+}
+.btn-arrow:active{background:var(--teal-dark);}
+.btn-arrow.disabled{opacity:.35; pointer-events:none;}
+
+.topbar{background:linear-gradient(180deg,#37c3d2,#1fb0c1); color:#fff; padding:10px 14px; display:flex; align-items:center; gap:10px;}
+.topbar .home-ic{font-size:19px;}
+.topbar .title{font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.topbar .spacer{flex:1;}
+.topbar button{background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.6); border-radius:5px; padding:7px 11px; font-size:13px;}
+
+/* ---------- テスト一覧 ---------- */
+.list-wrap{padding:16px 14px 34px; max-width:760px; margin:0 auto;}
+.list-head{font-size:18px; font-weight:600; margin:4px 2px 14px;}
+.test-card{
+  border:1.5px solid var(--line); border-radius:10px; padding:16px;
+  margin-bottom:14px; cursor:pointer; background:#fff;
+}
+.test-card:active{background:#e0f7fa;}
+.test-card .tname{font-size:18px; font-weight:600; margin-bottom:4px;}
+.test-card .tsub{font-size:13px; color:#78909c; margin-bottom:10px;}
+.test-card .tscore{font-size:15px; margin-bottom:8px;}
+.test-card .tscore b{font-size:22px;}
+.test-card .tscore .den{color:#78909c;}
+.progress{background:#eceff1; border-radius:6px; height:14px; overflow:hidden;}
+.progress > div{background:var(--teal); height:100%; border-radius:6px; transition:width .3s;}
+.progress-lab{font-size:12.5px; color:#546e7a; margin-top:5px;}
+
+/* ---------- 科目・大問画面 ---------- */
+.back-row{padding:10px 14px 0;}
+.back-row button{background:none; border:none; color:var(--teal-dark); font-size:14px; padding:4px 0;}
+.subject-tabs{display:flex; gap:6px; padding:10px 12px 0; flex-wrap:wrap;}
+.subject-tabs button{flex:1; min-width:100px; border:1.5px solid var(--teal); background:#fff; color:var(--teal-dark); border-radius:16px; padding:7px 15px; font-size:14px;}
+.subject-tabs button.active{background:var(--teal); color:#fff;}
+.subject-head{display:flex; align-items:baseline; padding:14px 16px 10px; border-bottom:1px solid var(--line);}
+.subject-head .dot{color:#607d8b; margin-right:6px;}
+.subject-head .name{font-size:20px;}
+.subject-head .total{margin-left:auto; font-size:14px; color:#546e7a; white-space:nowrap;}
+.subject-head .total b{font-size:23px; color:var(--ink);}
+.center-row{padding:14px 10px 2px;}
+.center-row .btn-outline{display:block; width:100%; max-width:420px; margin:0 auto;}
+.section-block{padding:16px 14px 6px; max-width:760px; margin:0 auto;}
+.section-title-row{display:flex; align-items:baseline; gap:10px;}
+.qnum{display:inline-block; border:2px solid var(--ink); padding:1px 8px; font-size:17px; font-weight:600;}
+.section-title-row .stitle{font-size:19px;}
+.section-title-row .subtotal{margin-left:auto; font-size:13.5px; color:#546e7a; white-space:nowrap;}
+.section-title-row .subtotal b{font-size:21px; color:var(--ink);}
+table.result{width:100%; border-collapse:collapse; margin-top:10px; font-size:15px; table-layout:fixed;}
+table.result th{color:#78909c; font-weight:500; font-size:12.5px; padding:6px 2px; border-bottom:1px solid var(--line);}
+table.result td{padding:11px 2px; border-bottom:1px solid var(--line); text-align:center;}
+table.result td.lbl{text-align:left; padding-left:6px; word-break:break-all;}
+.mark-ok{color:#5b9bd5; font-weight:700; font-size:18px;}
+.mark-ng{color:#e53935; font-weight:700; font-size:18px;}
+.mark-none{color:#b0bec5; font-size:18px;}
+.score-num{font-weight:700; font-size:16px;}
+.score-den{color:#78909c; font-size:12.5px;}
+.understanding{user-select:none; white-space:nowrap;}
+.understanding span{
+  display:inline-block; min-width:30px; padding:6px 0; font-size:17px; color:#cfd8dc; cursor:pointer;
+}
+.understanding span.sel{color:#37474f; font-weight:700;}
+.review-chk{font-size:21px; color:#cfd8dc; user-select:none; cursor:pointer; padding:4px;}
+.review-chk.on{color:#607d8b;}
+.section-actions{padding:16px 0 4px;}
+.section-actions .btn-outline{width:100%; padding:14px 26px;}
+.bottom-nav{background:#eceff1; margin-top:20px; padding:16px 14px;}
+.bottom-nav .nav-main{display:flex; gap:10px; max-width:760px; margin:0 auto; width:100%;}
+.bottom-nav .nav-main .btn-arrow{flex:1;}
+.bottom-nav .nav-sub{display:flex; gap:12px; margin:14px auto 0; max-width:760px; width:100%;}
+.bottom-nav .nav-sub .btn-outline{flex:1; background:#fff;}
+.share-row{padding:18px 14px 30px;}
+.btn-x{display:block; width:100%; max-width:420px; margin:0 auto; background:#000; color:#fff; border:none; border-radius:6px; padding:13px 26px; font-size:15px;}
+
+/* ---------- 設問ピッカー ---------- */
+.picker-overlay{
+  position:fixed; inset:0; background:rgba(38,50,56,.5); z-index:50;
+  display:flex; align-items:flex-end; justify-content:center;
+}
+.picker-sheet{background:#fff; width:100%; max-width:560px; max-height:75vh; overflow-y:auto; border-radius:14px 14px 0 0; padding:18px 16px 28px;}
+.picker-sheet h3{margin:2px 0 12px; font-size:16px;}
+.picker-item{
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  background:#fff; border:1px solid var(--line); border-radius:8px;
+  padding:13px 12px; font-size:16px; margin-bottom:9px;
+}
+.picker-item .st{margin-left:auto; font-size:13px; color:#78909c;}
+.picker-item.cur{border-color:var(--teal); background:#e0f7fa;}
+
+/* ---------- 採点画面 ---------- */
+.score-head{padding:14px 16px 8px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line);}
+.score-head .lab{color:#546e7a; font-size:16px;}
+.score-head .stitle{font-size:20px; margin-left:6px;}
+.score-summary{display:flex; padding:14px 16px 4px; font-size:16px; flex-wrap:wrap; gap:6px;}
+.score-summary .right{margin-left:auto;}
+.score-summary b{font-size:22px;}
+.score-summary .den{color:#78909c; font-size:15px;}
+.grid-wrap{padding:12px 8px 4px; overflow-x:auto;}
+table.grid{border-collapse:collapse; margin-bottom:14px; width:100%; table-layout:fixed;}
+table.grid th, table.grid td{border:1.5px solid #b0bec5; text-align:center; height:52px; font-size:20px; padding:0; overflow:hidden;}
+table.grid th{background:var(--head); font-weight:500;}
+table.grid th.rowlab, table.grid td.rowlab{width:86px; font-size:16px;}
+table.grid th.rowlab{background:var(--head);}
+table.grid td.cell{cursor:pointer; background:#fff;}
+table.grid td.cell.active{border:2.5px solid var(--red); box-shadow:inset 0 0 0 1.5px var(--red);}
+table.grid td.cell .na{font-size:12px; color:#78909c;}
+table.grid td.judge{font-size:25px; height:56px;}
+table.grid td.judge .mk-ok{color:#5b9bd5; font-weight:700; font-size:28px;}
+table.grid td.judge .mk-ng{color:#e53935; font-weight:700; font-size:26px;}
+table.grid td.judge .ans{font-size:12.5px; color:#78909c; display:block;}
+.note-red{color:var(--red); font-size:13px; padding:0 14px 8px;}
+.keypad{background:#b6c2c9; padding:12px 10px calc(12px + env(safe-area-inset-bottom));}
+.keypad .row{display:grid; grid-template-columns:repeat(9, 1fr); gap:7px; margin-bottom:7px; width:100%;}
+.keypad .row:last-child{margin-bottom:0;}
+.keypad button{
+  width:100%; min-width:0; background:#fff; border:1.5px solid #90a4ae; border-radius:8px;
+  font-size:22px; min-height:58px; padding:10px 0; color:var(--ink);
+  box-shadow:0 2px 0 #90a4ae; touch-action:manipulation;
+}
+.keypad button:active{transform:translateY(2px); box-shadow:none; background:#e0f7fa;}
+.keypad button.wide{font-size:16px;}
+.keypad button.span2{grid-column:span 2;}
+.keypad button.span3{grid-column:span 3;}
+.nav-row{display:flex; gap:12px; padding:14px 12px; width:100%;}
+.nav-row .btn-arrow{flex:1;}
+.score-footer{
+  position:sticky; bottom:0; background:var(--bar); padding:12px;
+  display:flex; align-items:stretch; gap:8px; width:100%;
+}
+.close-btn{
+  flex:0 0 64px; background:#78909c; border:none; color:#fff; font-size:13px;
+  border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+}
+.close-btn .x{font-size:20px; line-height:1;}
+.score-footer .btn-arrow{flex:1; font-size:14.5px; padding:11px 24px 11px 10px;}
+
+@media (max-width:600px){
+  table.grid th, table.grid td{height:46px; font-size:18px;}
+  table.grid th.rowlab, table.grid td.rowlab{width:64px; font-size:13.5px;}
+  table.grid td.judge{font-size:22px; height:50px;}
+  .keypad button{font-size:21px; min-height:56px;}
+  .section-title-row .stitle{font-size:17px;}
+  .subject-head .name{font-size:18px;}
+  .btn-arrow{font-size:15px; padding:12px 28px 12px 16px;}
+  .btn-arrow.left{padding:12px 16px 12px 28px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= テスト一覧 ================= -->
+<div id="view-list">
+<div class="topbar">
+<span class="home-ic">🏠</span>
+<span class="title">自己採点</span>
+<span class="spacer"></span>
+<button id="btn-share-top">𝕏で共有</button>
+</div>
+<div class="list-wrap">
+<div class="list-head">テスト一覧</div>
+<div id="test-list"></div>
+<div class="list-note" id="list-note"></div>
+</div>
+</div>
+
+<!-- ================= 科目・大問画面 ================= -->
+<div id="view-home" class="hidden">
+<div class="topbar">
+<span class="home-ic">🏠</span>
+<span class="title" id="exam-title">自己採点</span>
+<span class="spacer"></span>
+<button id="btn-share-top2">𝕏で共有</button>
+</div>
+<div class="back-row"><button id="btn-back-list">‹ テスト一覧へ</button></div>
+<div class="subject-tabs" id="subject-tabs"></div>
+<div id="subject-area"></div>
+<div class="share-row">
+<button class="btn-x" id="btn-share">𝕏 結果をポストする</button>
+</div>
+</div>
+
+<!-- ================= 採点画面 ================= -->
+<div id="view-score" class="hidden">
+<div class="score-head">
+<span class="lab">自己採点</span>
+<span class="qnum" id="sc-qnum">1</span>
+<span class="stitle" id="sc-stitle"></span>
+</div>
+<div class="score-summary">
+<span>小計　<b id="sc-subtotal">-</b><span class="den" id="sc-subtotal-den"></span></span>
+<span class="right">合計　<b id="sc-total">-</b><span class="den" id="sc-total-den"></span></span>
+</div>
+<div class="grid-wrap" id="sc-grid"></div>
+<div class="note-red">解答していない問題は「無回答」を設定してください</div>
+<div class="keypad" id="keypad"></div>
+<div class="nav-row">
+<button class="btn-arrow left" id="btn-prev">1つ前へ</button>
+<button class="btn-arrow" id="btn-next">1つ次へ</button>
+</div>
+<div class="score-footer">
+<button class="close-btn" id="btn-close"><span class="x">✕</span>閉じる</button>
+<span class="spacer"></span>
+<button class="btn-arrow" id="btn-grade">採点する</button>
+<button class="btn-arrow" id="btn-grade-next">採点して<br>次の設問へ</button>
+</div>
+</div>
+
+<!-- ================= 設問ピッカー ================= -->
+<div id="picker" class="picker-overlay hidden">
+<div class="picker-sheet">
+<h3>設問を選ぶ</h3>
+<div id="picker-items"></div>
+<button class="btn-outline" id="picker-close" style="width:100%;">閉じる</button>
+</div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+自己採点ツール
+正答データは data/ フォルダから読み込みます。
+data/manifest.json … テスト一覧
+{ "tests": [ {"id":"joho1","title":"…","file":"joho1.json"}, …]}
+data/<file> … 各テストの正答データ (JSON または CSV)
+
+正答データ形式 (JSON):
+{
+"title": "模試名",
+"subjects": [{
+"name": "情報Ⅰ",
+"pdf": "kaisetsu.pdf", // 任意: 解説PDF (data/ からの相対でも可)
+"sections": [{
+"title": "小問集合",
+"items": [
+{"label":"ア", "cells":["ア"], "answer":"2", "points":2},
+{"label":"イ-エ","cells":["イ","ウ","エ"], "answer":"201", "points":2}
+]
+}]
+}]
+}
+CSV形式: subject,section,section_title,label,cells,answer,points,pdf
+cells は "/" 区切り、answer は cells と同じ順・同じ文字数。
+============================================================ */
+
+const SAMPLE_DATA = {
+title: "全統共通テスト模試（サンプル）",
+subjects: [{
+name: "情報Ⅰ",
+pdf: "",
+sections: [
+{ title: "小問集合", items: [
+{label:"ア", cells:["ア"], answer:"2", points:2},
+{label:"イ-エ",cells:["イ","ウ","エ"], answer:"201", points:2},
+{label:"オ", cells:["オ"], answer:"5", points:2},
+{label:"カ-キ",cells:["カ","キ"], answer:"32", points:3},
+{label:"ク-コ",cells:["ク","ケ","コ"], answer:"abc", points:2},
+{label:"サ", cells:["サ"], answer:"2", points:2},
+{label:"シ", cells:["シ"], answer:"2", points:2},
+{label:"ス", cells:["ス"], answer:"3", points:2},
+{label:"セ", cells:["セ"], answer:"4", points:3}
+]},
+{ title: "データの活用", items: [
+{label:"ア", cells:["ア"], answer:"1", points:3},
+{label:"イ", cells:["イ"], answer:"4", points:3},
+{label:"ウ", cells:["ウ"], answer:"2", points:4}
+]},
+{ title: "プログラミング", items: [
+{label:"ア", cells:["ア"], answer:"3", points:5},
+{label:"イ", cells:["イ"], answer:"0", points:5}
+]},
+{ title: "情報通信ネットワーク", items: [
+{label:"ア", cells:["ア"], answer:"2", points:10},
+{label:"イ", cells:["イ"], answer:"1", points:10},
+{label:"ウ", cells:["ウ"], answer:"4", points:10},
+{label:"エ", cells:["エ"], answer:"3", points:10},
+{label:"オ", cells:["オ"], answer:"2", points:10},
+{label:"カ", cells:["カ"], answer:"1", points:10}
+]}
+]
+}]
+};
+
+const NA = "NA"; // 無回答マーカー
+let tests = []; // [{id, title, data}]
+let curTest = 0;
+let curSubject = 0;
+let curSection = 0; // 科目画面で表示中の大問
+let state = null; // 現在のテストの採点状態
+let sc = { s: 0, sec: 0, cursor: 0};
+
+function stateKey(testId){ return "moshiScorer.state.v2." + testId;}
+function emptyState(){ return {answers:{}, graded:{}, understanding:{}, review:{}};}
+function loadStateFor(testId){
+try{
+const raw = localStorage.getItem(stateKey(testId));
+if(raw){ const s = JSON.parse(raw); if(s && s.answers) return s;}
+}catch(e){}
+return emptyState();
+}
+function saveState(){
+try{ localStorage.setItem(stateKey(tests[curTest].id), JSON.stringify(state));}catch(e){}
+}
+function exam(){ return tests[curTest].data;}
+
+/* ---------- CSVパース ---------- */
+function parseCSV(text){
+const lines = text.replace(/\r\n?/g, "\n").split("\n").filter(l => l.trim()!== "");
+if(lines.length < 2) throw new Error("CSVが空です");
+const splitLine = (line) => {
+const out = []; let cur = "", inQ = false;
+for(let i = 0; i < line.length; i++){
+const ch = line[i];
+if(inQ){
+if(ch === '"'){ if(line[i+1] === '"'){ cur += '"'; i++;} else inQ = false;}
+else cur += ch;
+}else if(ch === '"') inQ = true;
+else if(ch === ","){ out.push(cur); cur = "";}
+else cur += ch;
+}
+out.push(cur);
+return out.map(s => s.trim());
+};
+const header = splitLine(lines[0]);
+const col = {};
+header.forEach((h, i) => col[h] = i);
+["subject","section","section_title","label","cells","answer","points"].forEach(n => {
+if(!(n in col)) throw new Error("CSVに列 " + n + " がありません");
+});
+const subjectsMap = new Map();
+for(let li = 1; li < lines.length; li++){
+const r = splitLine(lines[li]);
+const g = (n) => (col[n]!== undefined? (r[col[n]]?? ""): "");
+const subName = g("subject"), secNo = parseInt(g("section"), 10);
+if(!subName ||!secNo) continue;
+if(!subjectsMap.has(subName)) subjectsMap.set(subName, {name: subName, pdf: "", sectionsMap: new Map()});
+const sub = subjectsMap.get(subName);
+if(g("pdf") &&!sub.pdf) sub.pdf = g("pdf");
+if(!sub.sectionsMap.has(secNo)) sub.sectionsMap.set(secNo, {title: g("section_title") || ("第" + secNo + "問"), pdf: "", items: []});
+sub.sectionsMap.get(secNo).items.push({
+label: g("label"),
+cells: g("cells").split("/").map(s => s.trim()).filter(Boolean),
+answer: g("answer"),
+points: parseFloat(g("points")) || 0
+});
+}
+const subjects = [...subjectsMap.values()].map(sub => {
+const sections = [...sub.sectionsMap.entries()].sort((a,b)=>a[0]-b[0]).map(e => e[1]);
+delete sub.sectionsMap;
+return {...sub, sections};
+});
+return { title: "", subjects};
+}
+
+/* ---------- data/ から読み込み ---------- */
+async function loadTests(){
+const fallback = () => {
+tests = [{id: "sample", title: SAMPLE_DATA.title, data: JSON.parse(JSON.stringify(SAMPLE_DATA))}];
+};
+try{
+const res = await fetch("data/manifest.json", {cache: "no-cache"});
+if(!res.ok) throw new Error("manifest not found");
+const manifest = await res.json();
+const loaded = [];
+for(const t of (manifest.tests || [])){
+try{
+const r = await fetch("data/" + t.file, {cache: "no-cache"});
+if(!r.ok) continue;
+let data;
+if(t.file.toLowerCase().endsWith(".csv")){
+data = parseCSV(await r.text());
+}else{
+data = await r.json();
+}
+if(!data ||!data.subjects) continue;
+loaded.push({
+id: t.id || t.file,
+title: t.title || data.title || t.file,
+data
+});
+}catch(e){ /* 個別ファイルの失敗はスキップ */}
+}
+if(loaded.length) tests = loaded; else fallback();
+}catch(e){
+fallback();
+}
+curTest = 0;
+state = loadStateFor(tests[0].id);
+renderList();
+}
+
+/* ---------- 計算 ---------- */
+function key(s, sec){ return s + "-" + sec;}
+function flatCells(section){
+const out = [];
+section.items.forEach((it, ii) => {
+it.cells.forEach((c, ci) => out.push({cell:c, item:ii, ci, answerChar: it.answer[ci]?? ""}));
+});
+return out;
+}
+function sectionFull(section){ return section.items.reduce((a,it)=>a+it.points,0);}
+function subjectFull(subject){ return subject.sections.reduce((a,sec)=>a+sectionFull(sec),0);}
+function testFull(data){ return data.subjects.reduce((a,sub)=>a+subjectFull(sub),0);}
+function itemCorrectIn(st, data, s, sec, itemIdx){
+const secData = data.subjects[s].sections[sec];
+const it = secData.items[itemIdx];
+const ans = st.answers[key(s,sec)] || {};
+const cells = flatCells(secData);
+return it.cells.every((c, ci) => {
+const idx = cells.findIndex(fc => fc.item === itemIdx && fc.ci === ci);
+const v = ans[idx];
+return v!== undefined && v!== NA && String(v).toLowerCase() === String(it.answer[ci]?? "").toLowerCase();
+});
+}
+function sectionScoreIn(st, data, s, sec){
+if(!st.graded[key(s,sec)]) return null;
+const secData = data.subjects[s].sections[sec];
+return secData.items.reduce((a, it, ii) => a + (itemCorrectIn(st, data, s, sec, ii)? it.points: 0), 0);
+}
+function subjectScoreIn(st, data, s){
+let total = 0, any = false;
+data.subjects[s].sections.forEach((sec, i) => {
+const v = sectionScoreIn(st, data, s, i);
+if(v!== null){ total += v; any = true;}
+});
+return any? total: null;
+}
+function testScoreIn(st, data){
+let total = 0, any = false;
+data.subjects.forEach((sub, s) => {
+const v = subjectScoreIn(st, data, s);
+if(v!== null){ total += v; any = true;}
+});
+return any? total: null;
+}
+function testProgressIn(st, data){
+let done = 0, all = 0;
+data.subjects.forEach((sub, s) => sub.sections.forEach((sec, i) => {
+all++;
+if(st.graded[key(s,i)]) done++;
+}));
+return {done, all, pct: all? Math.round(done / all * 100): 0};
+}
+function itemCorrect(itemIdx){ return itemCorrectIn(state, exam(), sc.s, sc.sec, itemIdx);}
+
+/* ---------- 画面切り替え ---------- */
+const views = ["view-list","view-home","view-score"];
+function show(id){
+views.forEach(v => document.getElementById(v).classList.toggle("hidden", v!== id));
+window.scrollTo(0,0);
+}
+
+/* ---------- テスト一覧 ---------- */
+function renderList(){
+const wrap = document.getElementById("test-list");
+wrap.innerHTML = "";
+tests.forEach((t, i) => {
+const st = (i === curTest)? state: loadStateFor(t.id);
+const total = testScoreIn(st, t.data);
+const prog = testProgressIn(st, t.data);
+const card = document.createElement("div");
+card.className = "test-card";
+card.innerHTML = `
+<div class="tname"></div>
+<div class="tsub"></div>
+<div class="tscore">合計　<b>${total === null? "-": total}点</b><span class="den">/${testFull(t.data)}点</span></div>
+<div class="progress"><div style="width:${prog.pct}%"></div></div>
+<div class="progress-lab">進捗 ${prog.done}/${prog.all} 大問（${prog.pct}%）</div>`;
+card.querySelector(".tname").textContent = t.title;
+card.querySelector(".tsub").textContent = t.data.subjects.map(s => s.name).join(" / ");
+card.onclick = () => openTest(i);
+wrap.appendChild(card);
+});
+}
+function openTest(i){
+curTest = i;
+curSubject = 0;
+curSection = 0;
+state = loadStateFor(tests[i].id);
+renderHome();
+show("view-home");
+}
+document.getElementById("btn-back-list").onclick = () => { renderList(); show("view-list");};
+
+/* ---------- 科目・大問画面（大問は1つだけ表示） ---------- */
+function renderHome(){
+const data = exam();
+document.getElementById("exam-title").textContent = tests[curTest].title || "自己採点";
+const tabs = document.getElementById("subject-tabs");
+tabs.innerHTML = "";
+data.subjects.forEach((sub, i) => {
+const b = document.createElement("button");
+b.textContent = sub.name;
+if(i === curSubject) b.classList.add("active");
+b.onclick = () => { curSubject = i; curSection = 0; renderHome();};
+tabs.appendChild(b);
+});
+
+const sub = data.subjects[curSubject];
+if(curSection >= sub.sections.length) curSection = 0;
+const si = curSection;
+const sec = sub.sections[si];
+const area = document.getElementById("subject-area");
+area.innerHTML = "";
+
+const total = subjectScoreIn(state, data, curSubject);
+const head = document.createElement("div");
+head.className = "subject-head";
+head.innerHTML = `<span class="dot">●</span><span class="name"></span>
+<span class="total">合計　<b>${total === null? "-": total}点</b>/${subjectFull(sub)}点</span>`;
+head.querySelector(".name").textContent = sub.name;
+area.appendChild(head);
+
+const center = document.createElement("div");
+center.className = "center-row";
+const pb = document.createElement("button");
+pb.className = "btn-outline"; pb.textContent = "🎞 科目別の資料を見る";
+pb.onclick = () => openPdf(curSubject, -1);
+if(!currentPdf(curSubject, -1)) pb.style.opacity = ".45";
+center.appendChild(pb);
+area.appendChild(center);
+
+const block = document.createElement("div");
+block.className = "section-block";
+const sub_score = sectionScoreIn(state, data, curSubject, si);
+const graded =!!state.graded[key(curSubject, si)];
+const trow = document.createElement("div");
+trow.className = "section-title-row";
+trow.innerHTML = `<span class="qnum">${si+1}</span><span class="stitle"></span>
+<span class="subtotal">小計　<b>${sub_score === null? "-": sub_score}点</b>/${sectionFull(sec)}点</span>`;
+trow.querySelector(".stitle").textContent = sec.title;
+block.appendChild(trow);
+
+const c2 = document.createElement("div");
+c2.className = "center-row";
+const kb = document.createElement("button");
+kb.className = "btn-outline"; kb.textContent = "解説資料を見る";
+kb.onclick = () => openPdf(curSubject, si);
+if(!currentPdf(curSubject, si)) kb.style.opacity = ".45";
+c2.appendChild(kb);
+block.appendChild(c2);
+
+// 結果表（未採点でも常に表示）
+const tbl = document.createElement("table");
+tbl.className = "result";
+tbl.innerHTML = `<tr>
+<th style="width:22%"></th><th style="width:18%">自己採点</th><th style="width:16%">得点</th>
+<th style="width:26%">理解度</th><th style="width:18%">復習リスト</th></tr>`;
+sec.items.forEach((it, ii) => {
+const ok = graded? itemCorrectIn(state, data, curSubject, si, ii): null;
+const und = state.understanding[key(curSubject,si)+":"+ii] || "";
+const rev = state.review[key(curSubject,si)+":"+ii];
+const tr = document.createElement("tr");
+tr.innerHTML = `
+<td class="lbl"></td>
+<td>${ok === null? '<span class="mark-none">-</span>'
+: ok? '<span class="mark-ok">○</span>': '<span class="mark-ng">×</span>'}</td>
+<td>${ok === null
+? '<span class="score-den">-</span><span class="score-den">/' + it.points + '</span>'
+: '<span class="score-num">' + (ok? it.points: 0) + '</span><span class="score-den">/' + it.points + '</span>'}</td>
+<td class="understanding">
+<span data-u="○" class="${und==="○"?"sel":""}">○</span><span data-u="△" class="${und==="△"?"sel":""}">△</span><span data-u="✕" class="${und==="✕"?"sel":""}">✕</span>
+</td>
+<td><span class="review-chk ${rev? "on": ""}">✔</span></td>`;
+tr.querySelector(".lbl").textContent = it.label;
+tr.querySelectorAll(".understanding span").forEach(sp => {
+sp.onclick = () => {
+const k = key(curSubject,si)+":"+ii;
+if(state.understanding[k] === sp.dataset.u) delete state.understanding[k];
+else state.understanding[k] = sp.dataset.u;
+saveState(); renderHome();
+};
+});
+tr.querySelector(".review-chk").onclick = (ev) => {
+const k = key(curSubject,si)+":"+ii;
+if(state.review[k]) delete state.review[k]; else state.review[k] = true;
+saveState();
+ev.target.classList.toggle("on",!!state.review[k]);
+};
+tbl.appendChild(tr);
+});
+block.appendChild(tbl);
+
+const act = document.createElement("div");
+act.className = "section-actions";
+const gb = document.createElement("button");
+gb.className = "btn-outline";
+gb.textContent = graded? "自己採点修正": "自己採点する";
+gb.onclick = () => openScore(curSubject, si);
+act.appendChild(gb);
+block.appendChild(act);
+area.appendChild(block);
+
+// 下部ナビ（模試ナビ風）
+const nav = document.createElement("div");
+nav.className = "bottom-nav";
+const main = document.createElement("div");
+main.className = "nav-main";
+const prevB = document.createElement("button");
+prevB.className = "btn-arrow left" + (si === 0? " disabled": "");
+prevB.textContent = "前の設問へ";
+prevB.onclick = () => { if(si > 0){ curSection = si - 1; renderHome();}};
+const nextB = document.createElement("button");
+nextB.className = "btn-arrow" + (si >= sub.sections.length - 1? " disabled": "");
+nextB.textContent = "次の設問へ";
+nextB.onclick = () => { if(si < sub.sections.length - 1){ curSection = si + 1; renderHome();}};
+main.appendChild(prevB); main.appendChild(nextB);
+nav.appendChild(main);
+const subNav = document.createElement("div");
+subNav.className = "nav-sub";
+const otherQ = document.createElement("button");
+otherQ.className = "btn-outline"; otherQ.textContent = "他の設問へ";
+otherQ.onclick = openPicker;
+const otherS = document.createElement("button");
+otherS.className = "btn-outline";
+if(data.subjects.length > 1){
+otherS.textContent = "他の科目へ";
+otherS.onclick = () => { curSubject = (curSubject + 1) % data.subjects.length; curSection = 0; renderHome();};
+}else{
+otherS.textContent = "テスト一覧へ";
+otherS.onclick = () => { renderList(); show("view-list");};
+}
+subNav.appendChild(otherQ); subNav.appendChild(otherS);
+nav.appendChild(subNav);
+area.appendChild(nav);
+}
+
+/* ---------- 設問ピッカー ---------- */
+function openPicker(){
+const sub = exam().subjects[curSubject];
+const wrap = document.getElementById("picker-items");
+wrap.innerHTML = "";
+sub.sections.forEach((sec, i) => {
+const s2 = sectionScoreIn(state, exam(), curSubject, i);
+const b = document.createElement("button");
+b.className = "picker-item" + (i === curSection? " cur": "");
+b.innerHTML = `<span class="qnum">${i+1}</span><span class="pt"></span>
+<span class="st">${s2 === null? "未採点": s2 + "点"} / ${sectionFull(sec)}点</span>`;
+b.querySelector(".pt").textContent = sec.title;
+b.onclick = () => {
+curSection = i;
+document.getElementById("picker").classList.add("hidden");
+renderHome();
+};
+wrap.appendChild(b);
+});
+document.getElementById("picker").classList.remove("hidden");
+}
+document.getElementById("picker-close").onclick = () => document.getElementById("picker").classList.add("hidden");
+document.getElementById("picker").addEventListener("click", (e) => {
+if(e.target.id === "picker") e.target.classList.add("hidden");
+});
+
+/* ---------- PDF ---------- */
+function currentPdf(s, sec){
+const sub = exam().subjects[s];
+let p = "";
+if(sec >= 0 && sub.sections[sec].pdf) p = sub.sections[sec].pdf;
+else p = sub.pdf || "";
+if(p &&!/^(https?:|data:|\/)/.test(p) &&!p.startsWith("data/")) {
+// data/ 内のPDFも指定できるよう、素のファイル名はそのまま使う
+}
+return p;
+}
+function openPdf(s, sec){
+const url = currentPdf(s, sec);
+if(!url){ alert("解説PDFが設定されていません。正答データの pdf 欄に設定してください。"); return;}
+window.open(url, "_blank");
+}
+
+/* ---------- 採点画面 ---------- */
+function openScore(s, sec){
+sc = { s, sec, cursor: 0};
+renderScore();
+show("view-score");
+}
+function renderScore(){
+const sub = exam().subjects[sc.s];
+const sec = sub.sections[sc.sec];
+const cells = flatCells(sec);
+const ans = state.answers[key(sc.s, sc.sec)] || {};
+document.getElementById("sc-qnum").textContent = sc.sec + 1;
+document.getElementById("sc-stitle").textContent = sec.title;
+const ss = sectionScoreIn(state, exam(), sc.s, sc.sec);
+document.getElementById("sc-subtotal").textContent = ss === null? "-": ss + "点";
+document.getElementById("sc-subtotal-den").textContent = "/" + sectionFull(sec) + "点";
+const ts = subjectScoreIn(state, exam(), sc.s);
+document.getElementById("sc-total").textContent = ts === null? "-": ts + "点";
+document.getElementById("sc-total-den").textContent = "/" + subjectFull(sub) + "点";
+
+const graded =!!state.graded[key(sc.s, sc.sec)];
+const wrap = document.getElementById("sc-grid");
+wrap.innerHTML = "";
+const COLS = 8;
+// 問の境目で区切る（グループが分断されないように）
+const chunks = [];
+let cur = [];
+cells.forEach(fc => {
+if(cur.length >= COLS && fc.ci === 0){ chunks.push(cur); cur = [];}
+cur.push(fc);
+});
+if(cur.length) chunks.push(cur);
+
+let baseIdx = 0;
+chunks.forEach((chunk, chunkNo) => {
+const tbl = document.createElement("table");
+tbl.className = "grid";
+let tr = document.createElement("tr");
+if(chunkNo === 0){
+const th = document.createElement("th");
+th.className = "rowlab"; th.textContent = "解答番号";
+tr.appendChild(th);
+}
+chunk.forEach(fc => {
+const th = document.createElement("th");
+th.textContent = fc.cell;
+tr.appendChild(th);
+});
+tbl.appendChild(tr);
+
+tr = document.createElement("tr");
+if(chunkNo === 0){
+const td = document.createElement("td");
+td.className = "rowlab"; td.textContent = "入力内容";
+tr.appendChild(td);
+}
+chunk.forEach((fc, ci) => {
+const idx = baseIdx + ci;
+const td = document.createElement("td");
+td.className = "cell" + (idx === sc.cursor? " active": "");
+const v = ans[idx];
+if(v === NA) td.innerHTML = '<span class="na">無回答</span>';
+else if(v!== undefined) td.textContent = v;
+td.onclick = () => { sc.cursor = idx; renderScore();};
+tr.appendChild(td);
+});
+tbl.appendChild(tr);
+
+if(graded){
+tr = document.createElement("tr");
+if(chunkNo === 0){
+const td = document.createElement("td");
+td.className = "rowlab"; td.textContent = "正誤";
+tr.appendChild(td);
+}
+let i = 0;
+while(i < chunk.length){
+const itemIdx = chunk[i].item;
+let j = i;
+while(j < chunk.length && chunk[j].item === itemIdx) j++;
+const it = sec.items[itemIdx];
+const ok = itemCorrect(itemIdx);
+const td = document.createElement("td");
+td.className = "judge";
+td.colSpan = j - i;
+const segAns = it.answer.slice(chunk[i].ci, chunk[i].ci + (j - i));
+td.innerHTML = (ok? '<span class="mk-ok">○</span>': '<span class="mk-ng">×</span>') + `<span class="ans">正答 ${segAns}</span>`;
+tr.appendChild(td);
+i = j;
+}
+tbl.appendChild(tr);
+}
+wrap.appendChild(tbl);
+baseIdx += chunk.length;
+});
+renderKeypad();
+}
+function renderKeypad(){
+const kp = document.getElementById("keypad");
+kp.innerHTML = "";
+const rows = [
+[{t:"無回答", v:NA, wide:true, span:2}, {t:"0",v:"0"}, {t:"a",v:"a"}, {t:"b",v:"b"}, {t:"c",v:"c"}, {t:"d",v:"d"}, {t:"e",v:"e"}, {t:"f",v:"f"}],
+[{t:"1",v:"1"},{t:"2",v:"2"},{t:"3",v:"3"},{t:"4",v:"4"},{t:"5",v:"5"},{t:"6",v:"6"},{t:"7",v:"7"},{t:"8",v:"8"},{t:"9",v:"9"}],
+[{t:"消す", v:"DEL", wide:true, span:3}, {t:"−", v:"-", span:3}, {t:"次へ", v:"NEXT", span:3}]
+];
+rows.forEach(row => {
+const div = document.createElement("div");
+div.className = "row";
+row.forEach(k => {
+const b = document.createElement("button");
+b.textContent = k.t;
+if(k.wide) b.classList.add("wide");
+if(k.span === 2) b.classList.add("span2");
+if(k.span === 3) b.classList.add("span3");
+b.onclick = () => {
+if(k.v === "NEXT"){
+const cells = flatCells(exam().subjects[sc.s].sections[sc.sec]);
+if(sc.cursor < cells.length - 1) sc.cursor++;
+renderScore();
+}else inputKey(k.v);
+};
+div.appendChild(b);
+});
+kp.appendChild(div);
+});
+}
+function inputKey(v){
+const sec = exam().subjects[sc.s].sections[sc.sec];
+const cells = flatCells(sec);
+const k = key(sc.s, sc.sec);
+if(!state.answers[k]) state.answers[k] = {};
+if(v === "DEL"){
+delete state.answers[k][sc.cursor];
+}else{
+state.answers[k][sc.cursor] = v;
+if(sc.cursor < cells.length - 1) sc.cursor++;
+}
+saveState();
+renderScore();
+}
+function doGrade(){
+state.graded[key(sc.s, sc.sec)] = true;
+saveState();
+renderScore();
+}
+document.getElementById("btn-prev").onclick = () => { if(sc.cursor > 0) sc.cursor--; renderScore();};
+document.getElementById("btn-next").onclick = () => {
+const cells = flatCells(exam().subjects[sc.s].sections[sc.sec]);
+if(sc.cursor < cells.length - 1) sc.cursor++;
+renderScore();
+};
+document.getElementById("btn-grade").onclick = doGrade;
+document.getElementById("btn-grade-next").onclick = () => {
+doGrade();
+const sub = exam().subjects[sc.s];
+if(sc.sec < sub.sections.length - 1){ sc.sec++; sc.cursor = 0; renderScore();}
+else { curSection = sc.sec; renderHome(); show("view-home");}
+};
+document.getElementById("btn-close").onclick = () => { curSection = sc.sec; renderHome(); show("view-home");};
+
+/* ---------- X共有 ---------- */
+function gradedFullIn(st, data, s){
+let sum = 0;
+data.subjects[s].sections.forEach((sec, i) => {
+if(st.graded[key(s,i)]) sum += sectionFull(sec);
+});
+return sum;
+}
+function subjectShareLines(st, data, s){
+const sub = data.subjects[s];
+const total = subjectScoreIn(st, data, s);
+const gfull = gradedFullIn(st, data, s);
+const lines = [];
+lines.push(total === null? `${sub.name}：未採点`: `${sub.name}：${total}点／${gfull}点`);
+sub.sections.forEach((sec, i) => {
+const s2 = sectionScoreIn(st, data, s, i);
+lines.push(`第${i+1}問 ${sec.title}：${s2 === null? "-": s2}点／${sectionFull(sec)}点`);
+});
+return lines;
+}
+function shareText(){
+const data = exam();
+const lines = [`【自己採点】${tests[curTest].title || ""}`];
+lines.push(...subjectShareLines(state, data, curSubject));
+lines.push("#自己採点");
+return lines.join("\n");
+}
+function shareAllText(){
+const t = tests[curTest];
+const st = loadStateFor(t.id);
+const lines = [`【自己採点】${t.title || ""}`];
+t.data.subjects.forEach((sub, s) => lines.push(...subjectShareLines(st, t.data, s)));
+lines.push("#自己採点");
+return lines.join("\n");
+}
+function openShare(text){
+const url = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text);
+const w = window.open(url, "_blank");
+if(!w){ location.href = url; }
+}
+function share(){ openShare(shareText()); }
+document.getElementById("btn-share").onclick = share;
+document.getElementById("btn-share-top").onclick = () => {
+if(!tests.length) return;
+openShare(shareAllText());
+};
+document.getElementById("btn-share-top2").onclick = share;
+
+/* ---------- 初期表示 ---------- */
+loadTests().then(() => show("view-list"));
+</script>
+</body>
+</html>
