@@ -884,6 +884,7 @@ const data = exam();
 const lines = [`【自己採点】${tests[curTest].title || ""}`];
 lines.push(...subjectShareLines(state, data, curSubject));
 lines.push("#自己採点");
+lines.push("https://oi-so.github.io/self_assessment/");
 return lines.join("\n");
 }
 function shareAllText(){
