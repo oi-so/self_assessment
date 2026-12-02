@@ -891,7 +891,8 @@ const t = tests[curTest];
 const st = loadStateFor(t.id);
 const lines = [`【自己採点】${t.title || ""}`];
 t.data.subjects.forEach((sub, s) => lines.push(...subjectShareLines(st, t.data, s)));
-lines.push("#自己採点");
+lines.push("#自己採点 #自作模試");
+lines.push("https://oi-so.github.io/self_assessment/");
 return lines.join("\n");
 }
 function openShare(text){
