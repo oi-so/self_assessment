@@ -1,5 +1,5 @@
 {
   "tests": [
-    { "id": "joho-pro", "title": "目指せ！共テ5割界隈脱出模試（情報・プログラミング）", "file": "programming.json" }
+    { "id": "joho-pro", "title": "目指せ！共テ5割界隈脱出模試", "file": "programming.json" }
   ]
 }

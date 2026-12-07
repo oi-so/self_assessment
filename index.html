@@ -437,11 +437,12 @@ const secData = data.subjects[s].sections[sec];
 const it = secData.items[itemIdx];
 const ans = st.answers[key(s,sec)] || {};
 const cells = flatCells(secData);
-return it.cells.every((c, ci) => {
+const candidates = it.answers && it.answers.length ? it.answers : [it.answer];
+return candidates.some(cand => it.cells.every((c, ci) => {
 const idx = cells.findIndex(fc => fc.item === itemIdx && fc.ci === ci);
 const v = ans[idx];
-return v!== undefined && v!== NA && String(v).toLowerCase() === String(it.answer[ci]?? "").toLowerCase();
-});
+return v!== undefined && v!== NA && String(v).toLowerCase() === String(cand[ci]?? "").toLowerCase();
+}));
 }
 function sectionScoreIn(st, data, s, sec){
 if(!st.graded[key(s,sec)]) return null;
@@ -564,12 +565,20 @@ block.appendChild(trow);
 
 const c2 = document.createElement("div");
 c2.className = "center-row";
+const probBtn = document.createElement("button");
+probBtn.className = "btn-outline"; probBtn.textContent = "問題PDFを見る";
+probBtn.onclick = () => { const u = sub.problemPdf || ""; if(u) window.open(u, "_blank"); else alert("問題PDFが設定されていません。"); };
+if(!sub.problemPdf) probBtn.style.opacity = ".45";
+c2.appendChild(probBtn);
+block.appendChild(c2);
+const c3 = document.createElement("div");
+c3.className = "center-row";
 const kb = document.createElement("button");
-kb.className = "btn-outline"; kb.textContent = "解説資料を見る";
+kb.className = "btn-outline"; kb.textContent = "学習の手引きを見る";
 kb.onclick = () => openPdf(curSubject, si);
 if(!currentPdf(curSubject, si)) kb.style.opacity = ".45";
-c2.appendChild(kb);
-block.appendChild(c2);
+c3.appendChild(kb);
+block.appendChild(c3);
 
 // 結果表（未採点でも常に表示）
 const tbl = document.createElement("table");
