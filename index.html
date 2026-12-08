@@ -926,9 +926,7 @@ document.getElementById("btn-share-top2").onclick = share;
 
 /* ---------- LINE共有 ---------- */
 function openLineShare(text){
-const url = "https://social-plugins.line.me/lineit/share?url=" +
-encodeURIComponent("https://oi-so.github.io/self_assessment/") +
-"&text=" + encodeURIComponent(text);
+const url = "https://line.me/R/share?text=" + encodeURIComponent(text);
 const w = window.open(url, "_blank");
 if(!w){ location.href = url; }
 }
