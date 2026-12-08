@@ -101,8 +101,10 @@ table.result td.lbl{text-align:left; padding-left:6px; word-break:break-all;}
 .bottom-nav .nav-main .btn-arrow{flex:1;}
 .bottom-nav .nav-sub{display:flex; gap:12px; margin:14px auto 0; max-width:760px; width:100%;}
 .bottom-nav .nav-sub .btn-outline{flex:1; background:#fff;}
-.share-row{padding:18px 14px 30px;}
+.share-row{padding:18px 14px 30px; display:flex; flex-direction:column; gap:10px;}
 .btn-x{display:block; width:100%; max-width:420px; margin:0 auto; background:#000; color:#fff; border:none; border-radius:6px; padding:13px 26px; font-size:15px;}
+.btn-line{display:block; width:100%; max-width:420px; margin:0 auto; background:#06c755; color:#fff; border:none; border-radius:6px; padding:13px 26px; font-size:15px;}
+.btn-detail{display:block; width:100%; max-width:420px; margin:0 auto; background:#fff; color:#37474f; border:1px solid #b0bec5; border-radius:6px; padding:13px 26px; font-size:15px;}
 
 /* ---------- 設問ピッカー ---------- */
 .picker-overlay{
@@ -187,6 +189,7 @@ table.grid td.judge .ans{font-size:12.5px; color:#78909c; display:block;}
 <span class="title">自己採点</span>
 <span class="spacer"></span>
 <button id="btn-share-top">𝕏で共有</button>
+<button id="btn-line-top">LINEで共有</button>
 </div>
 <div class="list-wrap">
 <div class="list-head">テスト一覧</div>
@@ -202,12 +205,15 @@ table.grid td.judge .ans{font-size:12.5px; color:#78909c; display:block;}
 <span class="title" id="exam-title">自己採点</span>
 <span class="spacer"></span>
 <button id="btn-share-top2">𝕏で共有</button>
+<button id="btn-line-top2">LINEで共有</button>
 </div>
 <div class="back-row"><button id="btn-back-list">‹ テスト一覧へ</button></div>
 <div class="subject-tabs" id="subject-tabs"></div>
 <div id="subject-area"></div>
 <div class="share-row">
 <button class="btn-x" id="btn-share">𝕏 結果をポストする</button>
+<button class="btn-line" id="btn-line">LINEで結果を共有する</button>
+<button class="btn-detail" id="btn-detail">詳細情報を出力する</button>
 </div>
 </div>
 
@@ -917,6 +923,62 @@ if(!tests.length) return;
 openShare(shareAllText());
 };
 document.getElementById("btn-share-top2").onclick = share;
+
+/* ---------- LINE共有 ---------- */
+function openLineShare(text){
+const url = "https://social-plugins.line.me/lineit/share?url=" +
+encodeURIComponent("https://oi-so.github.io/self_assessment/") +
+"&text=" + encodeURIComponent(text);
+const w = window.open(url, "_blank");
+if(!w){ location.href = url; }
+}
+document.getElementById("btn-line").onclick = () => openLineShare(shareText());
+document.getElementById("btn-line-top").onclick = () => {
+if(!tests.length) return;
+openLineShare(shareAllText());
+};
+document.getElementById("btn-line-top2").onclick = () => openLineShare(shareText());
+
+/* ---------- 詳細情報の出力 ---------- */
+function detailText(){
+const data = exam();
+const lines = [`【自己採点 詳細】${tests[curTest].title || ""}`];
+data.subjects.forEach((sub, s) => {
+const total = subjectScoreIn(state, data, s);
+lines.push("", `${sub.name}：${total === null? "未採点": total + "点／" + gradedFullIn(state, data, s) + "点（満点" + subjectFull(sub) + "点）"}`);
+sub.sections.forEach((sec, si) => {
+const s2 = sectionScoreIn(state, data, s, si);
+const graded = !!state.graded[key(s, si)];
+lines.push(`第${si+1}問 ${sec.title}：${s2 === null? "-": s2}点／${sectionFull(sec)}点`);
+const cells = flatCells(sec);
+const ans = state.answers[key(s, si)] || {};
+sec.items.forEach((it, ii) => {
+const mine = it.cells.map((c, ci) => {
+const idx = cells.findIndex(fc => fc.item === ii && fc.ci === ci);
+const v = ans[idx];
+return (v === undefined || v === NA)? "-" : v;
+}).join("");
+const mark = !graded? "-" : (itemCorrectIn(state, data, s, si, ii)? "○" : "×");
+const und = state.understanding[key(s, si) + ":" + ii] || "-";
+const rev = state.review[key(s, si) + ":" + ii]? "✔" : "-";
+lines.push(`  ${it.label} 自分の解答:${mine} 正答:${it.answer} ${mark} ${graded && mark === "○"? it.points : 0}/${it.points}点 理解度:${und} 復習:${rev}`);
+});
+});
+});
+lines.push("", "https://oi-so.github.io/self_assessment/");
+return lines.join("\n");
+}
+document.getElementById("btn-detail").onclick = () => {
+const text = detailText();
+const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "自己採点_詳細.txt";
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
 
 /* ---------- 初期表示 ---------- */
 loadTests().then(() => show("view-list"));
